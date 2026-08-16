@@ -1,0 +1,14 @@
+.DS_Store
+.cache/
+*.pcm
+*.log
+*.zip
+*.dmg
+*.sha256
+*.app/
+run_e2e
+run_test
+gen_*
+make_*
+redraw_*
+ext_*

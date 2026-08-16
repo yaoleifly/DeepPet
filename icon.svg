@@ -1,0 +1,84 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 背景渐变：DeepSeek 科技深蓝至深空紫 -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="50%" stop-color="#1e1b4b" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+
+    <!-- 鲸鱼机械蓝光渐变 -->
+    <linearGradient id="whaleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+
+    <!-- 终端窗口渐变 -->
+    <linearGradient id="termGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95" />
+    </linearGradient>
+
+    <!-- 辉光滤镜 -->
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="20" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="24" stdDeviation="32" flood-color="#000000" flood-opacity="0.5" />
+    </filter>
+  </defs>
+
+  <!-- macOS 圆角 App 图标基座 (Squircle) -->
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bgGrad)" filter="url(#softShadow)" />
+  
+  <!-- 内部精致边框 -->
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="6" />
+
+  <!-- 科技网格发光装饰点 -->
+  <circle cx="240" cy="240" r="4" fill="#38bdf8" opacity="0.4"/>
+  <circle cx="780" cy="260" r="6" fill="#38bdf8" opacity="0.3"/>
+  <circle cx="820" cy="740" r="5" fill="#818cf8" opacity="0.4"/>
+  <circle cx="200" cy="780" r="4" fill="#818cf8" opacity="0.3"/>
+
+  <!-- 核心角色：跃出终端的赛博 DeepSeek 灵动小鲸鱼 -->
+  <!-- 1. 终端窗口底板 (Harness 容器) -->
+  <g filter="url(#softShadow)">
+    <rect x="180" y="440" width="664" height="380" rx="28" fill="url(#termGrad)" stroke="rgba(56,189,248,0.4)" stroke-width="4" />
+    <!-- 窗口红黄绿三色点 -->
+    <circle cx="224" cy="482" r="10" fill="#ef4444" />
+    <circle cx="256" cy="482" r="10" fill="#f59e0b" />
+    <circle cx="288" cy="482" r="10" fill="#10b981" />
+    
+    <!-- 终端命令行文字装饰 -->
+    <text x="220" y="560" font-family="-apple-system, monospace" font-size="28" font-weight="700" fill="#38bdf8">&gt; dsh run --autonomous</text>
+    <text x="220" y="616" font-family="-apple-system, monospace" font-size="24" fill="#94a3b8">⚡ Harnessing agent intelligence...</text>
+    <rect x="220" y="660" width="340" height="12" rx="6" fill="#334155" />
+    <rect x="220" y="660" width="240" height="12" rx="6" fill="#38bdf8" />
+  </g>
+
+  <!-- 2. 破屏而出的机器鲸鱼主体 (代表 DeepSeek AI 穿透命令行) -->
+  <!-- 机械喷泉/能量天线 -->
+  <path d="M 512 280 Q 512 160 430 140 Q 512 180 512 280 Z" fill="#38bdf8" opacity="0.8" filter="url(#glow)"/>
+  <path d="M 512 280 Q 512 140 594 140 Q 512 180 512 280 Z" fill="#38bdf8" opacity="0.8" filter="url(#glow)"/>
+  <circle cx="512" cy="130" r="14" fill="#67e8f9" filter="url(#glow)"/>
+
+  <!-- 鲸鱼身体 -->
+  <path d="M 280 430 C 280 250, 420 220, 600 240 C 720 255, 800 320, 810 410 C 815 450, 770 480, 710 470 C 640 458, 590 490, 520 500 C 420 515, 340 500, 280 430 Z" fill="url(#whaleGrad)" filter="url(#glow)" stroke="#e0f2fe" stroke-width="4"/>
+
+  <!-- 尾鳍 -->
+  <path d="M 780 390 C 840 330, 890 310, 920 330 C 880 380, 860 420, 890 470 C 850 450, 810 430, 780 390 Z" fill="url(#whaleGrad)" />
+
+  <!-- 萌系赛博护目镜/大眼睛 (带发光焦点) -->
+  <ellipse cx="410" cy="330" rx="42" ry="46" fill="#0f172a" stroke="#38bdf8" stroke-width="6"/>
+  <ellipse cx="420" cy="326" rx="22" ry="24" fill="#38bdf8" filter="url(#glow)"/>
+  <circle cx="430" cy="316" r="10" fill="#ffffff" />
+
+  <!-- 机械胸鳍 (挥手打招呼姿态) -->
+  <path d="M 450 440 C 480 490, 530 520, 560 500 C 540 460, 500 440, 450 440 Z" fill="#60a5fa" stroke="#bae6fd" stroke-width="3"/>
+
+  <!-- 鲸鱼肚皮条纹 -->
+  <path d="M 330 430 Q 400 460 480 440" stroke="rgba(255,255,255,0.4)" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="M 360 450 Q 420 475 490 455" stroke="rgba(255,255,255,0.4)" stroke-width="4" stroke-linecap="round" fill="none"/>
+
+</svg>
