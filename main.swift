@@ -36,6 +36,7 @@ struct DSHMetrics {
     var activeStepsCount: Int = 0
     var lastActiveTimeAgo: String = "刚刚"
     var contextEstTokens: String = "12.4k"
+    var contextGaugeString: String = "待命"
     var tooltipGlance: String = "DeepPet"
 }
 
@@ -247,10 +248,11 @@ class MetricsCollector {
             metrics.totalSessions = totalSess
         }
 
-        // 3. 毫秒级精准追踪：扫描 ~/.dsh/sessions/ 下所有 session.jsonl.zstd 的真实修改时间 (mtime)
+        // 3. 毫秒级精准追踪：扫描 ~/.dsh/sessions/ 下所有 session.jsonl.zstd 的真实修改时间 (mtime) 与大小
         let sessionsDir = dshDir.appendingPathComponent("sessions")
         let fm = FileManager.default
         var latestSessionActivityTime: Date = .distantPast
+        var latestFileSize: UInt64 = 0
 
         if let wsFolders = try? fm.contentsOfDirectory(atPath: sessionsDir.path) {
             for wsFolder in wsFolders where !wsFolder.hasPrefix(".") {
@@ -262,6 +264,7 @@ class MetricsCollector {
                            let mtime = attrs[.modificationDate] as? Date {
                             if mtime > latestSessionActivityTime {
                                 latestSessionActivityTime = mtime
+                                latestFileSize = attrs[.size] as? UInt64 ?? 0
 
                                 // 逆向匹配所属工作区名称
                                 for ws in metrics.recentWorkspaces {
@@ -279,22 +282,30 @@ class MetricsCollector {
 
         metrics.activeWorkspaceTitle = latestWsTitle
 
+        // 上下文 Token 仪表计算 (基于 zstd 压缩比 1:4 逆向估算当前会话展开 Token 数)
+        let estimatedTokens = max(1200, Int(latestFileSize) * 2)
+        let estTokensK = String(format: "%.1fk", Double(estimatedTokens) / 1000.0)
+        let maxContextK = 1000.0 // 默认 1000k 上下文
+        let usagePercent = min(100.0, (Double(estimatedTokens) / (maxContextK * 1000.0)) * 100.0)
+        let usagePercentStr = String(format: "%.1f%%", usagePercent)
+        metrics.contextGaugeString = "\(estTokensK) / 1000k (\(usagePercentStr))"
+
         // 4. 判断 Agent 活跃状态 (当 session 文件 6 秒内有追加写入即判定为思考/工具执行中)
         let timeDiff = Date().timeIntervalSince(latestSessionActivityTime)
         if timeDiff < 6.0 && latestSessionActivityTime != .distantPast {
             metrics.state = .thinking
             metrics.lastActiveTimeAgo = "思考/执行中"
             let wsStr = latestWsTitle.isEmpty ? "" : " [\(latestWsTitle)]"
-            metrics.tooltipGlance = "⚡ 正在思考/执行工具\(wsStr)\n• 模型: \(metrics.latestModel)"
+            metrics.tooltipGlance = "⚡ 正在思考/执行工具\(wsStr)\n• 模型: \(metrics.latestModel)\n• 上下文: \(metrics.contextGaugeString)"
         } else if timeDiff < 180.0 && latestSessionActivityTime != .distantPast {
             metrics.state = .idle
             metrics.lastActiveTimeAgo = "\(Int(timeDiff))s 前活跃"
             let wsStr = latestWsTitle.isEmpty ? "" : " [\(latestWsTitle)]"
-            metrics.tooltipGlance = "● DeepPet 待命中\(wsStr)\n• 模型: \(metrics.latestModel)\n• 端口: 3080 就绪"
+            metrics.tooltipGlance = "● DeepPet 待命中\(wsStr)\n• 模型: \(metrics.latestModel)\n• 上下文: \(metrics.contextGaugeString)\n• 端口: 3080 就绪"
         } else {
             metrics.state = .idle
             metrics.lastActiveTimeAgo = "闲置待命"
-            metrics.tooltipGlance = "● DeepPet 待命就绪\n• 模型: \(metrics.latestModel)"
+            metrics.tooltipGlance = "● DeepPet 待命就绪\n• 模型: \(metrics.latestModel)\n• 上下文: \(metrics.contextGaugeString)"
         }
 
         return metrics
@@ -730,6 +741,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var process: Process?
     var dshVersion: String = "未安装"
     var isUpdatingDSH: Bool = false
+    var lastAgentState: AgentActivityState = .idle
+
+    func isSoundEnabled() -> Bool {
+        if UserDefaults.standard.object(forKey: "DSH_Sound_Enabled") == nil {
+            return true // 默认开启
+        }
+        return UserDefaults.standard.bool(forKey: "DSH_Sound_Enabled")
+    }
+
+    @objc func toggleSoundEnabled() {
+        let cur = isSoundEnabled()
+        UserDefaults.standard.set(!cur, forKey: "DSH_Sound_Enabled")
+        if !cur {
+            NSSound(named: "Glass")?.play()
+        }
+        constructMenu()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         requestNotificationAuthorization()
@@ -894,6 +922,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusDetailItem.isEnabled = false
         menu.addItem(statusDetailItem)
 
+        let contextGaugeItem = NSMenuItem(title: "   上下文: \(metrics.contextGaugeString)", action: nil, keyEquivalent: "")
+        contextGaugeItem.isEnabled = false
+        menu.addItem(contextGaugeItem)
+
         var tokenItemTitle = "   模型: \(metrics.latestModel)"
         if !metrics.modelProvider.isEmpty {
             tokenItemTitle += " (\(metrics.modelProvider))"
@@ -980,6 +1012,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         autoStartItem.target = self
         menu.addItem(autoStartItem)
 
+        // 🔔 任务完成提示音
+        let soundEnabled = isSoundEnabled()
+        let soundItem = NSMenuItem(
+            title: soundEnabled ? "✓ 任务完成提示音" : "任务完成提示音",
+            action: #selector(toggleSoundEnabled),
+            keyEquivalent: ""
+        )
+        soundItem.target = self
+        menu.addItem(soundItem)
+
         // ⚡ 官方更新
         let updateItem: NSMenuItem
         if isUpdatingDSH {
@@ -1062,6 +1104,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 } else {
                     self.uptimeSeconds = 0
                 }
+
+                // 🔔 状态从 thinking -> idle 跃迁时播放任务完成清脆提示音
+                if self.lastAgentState == .thinking && currentMetrics.state == .idle && self.isSoundEnabled() {
+                    NSSound(named: "Glass")?.play()
+                }
+                self.lastAgentState = currentMetrics.state
 
                 self.runnerView?.state = currentMetrics.state
                 self.statusItem.button?.toolTip = currentMetrics.tooltipGlance
