@@ -1,6 +1,6 @@
 cask "deeppet" do
   version "1.0.4"
-  sha256 "53b27340b426a327fb1229aaae197a04b3f925f7c2900956ccff67cf1dc30cda"
+  sha256 "1f3c865b53d2bfb2be57a17566eeb71bf20417d79d07c0239257be085f59a3fd"
 
   url "https://github.com/yaoleifly/DeepPet/releases/download/v#{version}/DeepPet.dmg"
   name "DeepPet"
