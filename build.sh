@@ -8,7 +8,7 @@ RESOURCES_DIR="${APP_DIR}/Contents/Resources"
 
 echo "==> Compiling Swift source (Target: macOS 12+ universal compatibility)..."
 mkdir -p .cache/clang .cache/swift
-swiftc -O -target arm64-apple-macos12.0 -module-cache-path .cache/swift -Xcc -fmodules-cache-path=.cache/clang PluginStore.swift main.swift -o "${APP_NAME}"
+swiftc -O -target arm64-apple-macos12.0 -module-cache-path .cache/swift -Xcc -fmodules-cache-path=.cache/clang PluginStore.swift GatewayMonitor.swift AppCore.swift SetupWizardWindow.swift AppDelegate.swift main.swift -o "${APP_NAME}"
 
 echo "==> Creating App Bundle structure..."
 mkdir -p "${MACOS_DIR}"
