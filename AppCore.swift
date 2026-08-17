@@ -228,7 +228,6 @@ class MetricsCollector {
 
         // 2. 扫描工作区与会话
         let wsFile = dshDir.appendingPathComponent("storages/workspace.json")
-        var latestWsTitle = ""
 
         if let data = try? Data(contentsOf: wsFile),
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -252,6 +251,22 @@ class MetricsCollector {
         let sessionsDir = dshDir.appendingPathComponent("sessions")
         let fm = FileManager.default
         var latestSessionActivityTime: Date = .distantPast
+        var latestMatchedWsTitle = ""
+
+        // 构建 session -> workspaceTitle 的映射字典
+        var sessionToWsTitle: [String: String] = [:]
+        if let data = try? Data(contentsOf: wsFile),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let tables = json["tables"] as? [String: Any],
+           let workspaces = tables["workspaces"] as? [String: [String: Any]] {
+            for (_, wsData) in workspaces {
+                let title = wsData["title"] as? String ?? "未命名"
+                let sessionIds = wsData["sessionIds"] as? [String] ?? []
+                for sId in sessionIds {
+                    sessionToWsTitle[sId] = title
+                }
+            }
+        }
 
         if let wsFolders = try? fm.contentsOfDirectory(atPath: sessionsDir.path) {
             for wsFolder in wsFolders where !wsFolder.hasPrefix(".") {
@@ -264,12 +279,20 @@ class MetricsCollector {
                             if mtime > latestSessionActivityTime {
                                 latestSessionActivityTime = mtime
 
-                                // 逆向匹配所属工作区名称
-                                for ws in metrics.recentWorkspaces {
-                                    if sessFile.path.contains(ws.title) || wsFolder.contains(ws.title) {
-                                        latestWsTitle = ws.title
-                                        break
+                                // 1) 优先通过 session ID 映射精准匹配工作区
+                                if let matched = sessionToWsTitle[sessFolder] {
+                                    latestMatchedWsTitle = matched
+                                } else {
+                                    // 2) 降级根据路径/文件夹名逆向解码匹配
+                                    var foundTitle = ""
+                                    for ws in metrics.recentWorkspaces {
+                                        let cleanPathName = ws.path.replacingOccurrences(of: "/", with: "-")
+                                        if wsFolder.contains(cleanPathName) || sessFile.path.contains(ws.title) {
+                                            foundTitle = ws.title
+                                            break
+                                        }
                                     }
+                                    latestMatchedWsTitle = foundTitle.isEmpty ? wsFolder : foundTitle
                                 }
                             }
                         }
@@ -278,7 +301,7 @@ class MetricsCollector {
             }
         }
 
-        metrics.activeWorkspaceTitle = latestWsTitle
+        metrics.activeWorkspaceTitle = latestMatchedWsTitle
 
         // 4. 判断 Agent 活跃状态 (当 session 文件 6 秒内有追加写入即判定为思考/工具执行中)
         let timeDiff = Date().timeIntervalSince(latestSessionActivityTime)
@@ -286,20 +309,20 @@ class MetricsCollector {
             p.isOnline ? " (\(p.gatewayName) \(p.latencyMs ?? 0)ms)" : " (\(p.gatewayName) 离线)"
         } ?? ""
 
+        let wsStr = metrics.activeWorkspaceTitle.isEmpty ? "" : " [\(metrics.activeWorkspaceTitle)]"
+
         if timeDiff < 6.0 && latestSessionActivityTime != .distantPast {
             metrics.state = .thinking
             metrics.lastActiveTimeAgo = "思考/执行中"
-            let wsStr = latestWsTitle.isEmpty ? "" : " [\(latestWsTitle)]"
             metrics.tooltipGlance = "⚡ 正在思考/执行工具\(wsStr)\n• 模型: \(metrics.latestModel)\(pingInfo)"
         } else if timeDiff < 180.0 && latestSessionActivityTime != .distantPast {
             metrics.state = .idle
             metrics.lastActiveTimeAgo = "\(Int(timeDiff))s 前活跃"
-            let wsStr = latestWsTitle.isEmpty ? "" : " [\(latestWsTitle)]"
             metrics.tooltipGlance = "● DeepPet 待命中\(wsStr)\n• 模型: \(metrics.latestModel)\(pingInfo)\n• 端口: 3080 就绪"
         } else {
             metrics.state = .idle
             metrics.lastActiveTimeAgo = "闲置待命"
-            metrics.tooltipGlance = "● DeepPet 待命就绪\n• 模型: \(metrics.latestModel)\(pingInfo)"
+            metrics.tooltipGlance = "● DeepPet 待命就绪\(wsStr)\n• 模型: \(metrics.latestModel)\(pingInfo)"
         }
 
         return metrics
